@@ -18,6 +18,8 @@ jobs:
     runs-on: ubuntu-latest
     env:
       MIX_ENV: test
+      # Match Dockerfile when RocksDB builds from source under GCC 15.
+      CXXFLAGS: "-include cstdint"
 
     steps:
       - uses: actions/checkout@v4
