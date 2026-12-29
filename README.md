@@ -86,6 +86,8 @@ Each accepted job is written to RocksDB on the local disk of the node that accep
 
 The [docs](docs/README.md) folder covers use cases, pacing, pools, streaming, durability, partitioning, configuration, L8 and deployment. The full API is in [API.md](API.md); [DRAIN_MODE.md](DRAIN_MODE.md) and [REGISTRATION.md](REGISTRATION.md) cover handing nodes between tenants and reporting to a control plane.
 
+The [Lean proofs](proofs/README.md) cover one admission decision. Above a positive budget, only queues within their fair share can add a job, and the projected backlog must stay at or below 125% of the budget. CI checks selected boundary cases against Elixir.
+
 For coding agents, the [Aquifer engineer skill](https://github.com/rjpruitt16/aquifer/blob/main/skills/aquifer-engineer/SKILL.md) covers benchmarking and tuning an Aqueduct deployment, and its guidance on pacing headers applies here too.
 
 Formerly EZThrottle Local; see [Upgrading from EZThrottle Local](docs/deployment.md#upgrading-from-ezthrottle-local).

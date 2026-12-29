@@ -51,6 +51,27 @@ defmodule Spillway.FairAdmissionTest do
     assert {:rejected, "upstream_queue", _} = FairAdmission.decide(10, 125, 2, 100, 0.0)
   end
 
+  test "the ceiling and queue share stay exact beyond float precision" do
+    budget = 9_007_199_254_740_995
+    ceiling = budget + div(budget, 4)
+    share = div(budget, 2)
+
+    assert {:allowed, _} = FairAdmission.decide(share - 1, ceiling - 1, 2, budget, 0.0)
+    assert {:rejected, "upstream_queue", _} = FairAdmission.decide(0, ceiling, 2, budget, 0.0)
+    assert {:rejected, "upstream_queue", _} = FairAdmission.decide(share, budget, 2, budget, 0.0)
+  end
+
+  test "a queue exactly at its share stays eligible when the float budget rounds down" do
+    budget = 9_007_199_254_740_993
+    share = div(budget, 3)
+    ceiling = budget + div(budget, 4)
+
+    assert {:allowed, snapshot} = FairAdmission.decide(share - 1, budget - 1, 3, budget, 0.0)
+    assert snapshot.rejection_probability == 0.0
+
+    assert {:allowed, _} = FairAdmission.decide(share - 1, ceiling - 1, 3, budget, 0.0)
+  end
+
   test "a queue at twice its fair share is refused every time at full pressure" do
     # F = 50; the queue would hold 100 with the budget about to fill.
     assert {:rejected, "queue_fair_share", snapshot} =

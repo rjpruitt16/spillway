@@ -1,0 +1,27 @@
+name: Fair admission proofs
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  proof:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: erlef/setup-beam@v1
+        with:
+          elixir-version: "1.17"
+          otp-version: "27"
+      - uses: leanprover/lean-action@v1
+        with:
+          lake-package-directory: proofs
+          build: "true"
+      - name: Compare Elixir decisions with Lean
+        working-directory: proofs
+        shell: bash
+        run: lake env lean --run Cases.lean | elixir check.exs
