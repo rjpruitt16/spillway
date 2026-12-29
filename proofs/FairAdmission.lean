@@ -25,8 +25,9 @@ theorem singleQueue (one : active ≤ 1) (fits : total + 1 ≤ budget) :
   simp [admit, Nat.max_eq_right one, Nat.not_lt.mpr fits]
 
 theorem underShare (fits : total + 1 ≤ budget)
-    (share : (pending + 1) * max active 1 ≤ budget) :
+    (share : pending + 1 ≤ budget / max active 1) :
     admit pending total active budget draw = true := by
+  rw [Nat.le_div_iff_mul_le (by omega : 0 < max active 1)] at share
   simp [admit, share, Nat.not_lt.mpr fits]
 
 theorem ceiling (enabled : 0 < budget)
