@@ -6,9 +6,6 @@ defmodule Spillway.FairAdmission do
 
   @default_max_pending_per_upstream 10_000
   @pressure_start 0.70
-  # How far past its budget an upstream's backlog may grow while queues at or
-  # below their fair share keep entering. Past it, every request is refused.
-  @fair_ceiling 1.25
 
   def max_pending_per_upstream do
     case Integer.parse(
@@ -40,28 +37,20 @@ defmodule Spillway.FairAdmission do
       max_backlog <= 0 ->
         {:allowed, snapshot}
 
-      # Past the budget only queues above their fair share are refused, so one
-      # large queue filling the budget doesn't lock out small ones.
-      projected_total > max_backlog and active_queues > 1 and
-        projected_queue <= max_backlog / active_queues and
-          projected_total <= @fair_ceiling * max_backlog ->
-        {:allowed, %{snapshot | admission_pressure: 1.0}}
-
       projected_total > max_backlog ->
-        {:rejected, "upstream_queue",
-         %{snapshot | admission_pressure: 1.0, rejection_probability: 1.0}}
+        if within_grace?(projected_queue, projected_total, active_queues, max_backlog) do
+          {:allowed, %{snapshot | admission_pressure: 1.0}}
+        else
+          {:rejected, "upstream_queue",
+           %{snapshot | admission_pressure: 1.0, rejection_probability: 1.0}}
+        end
 
       active_queues == 1 ->
         {:allowed, snapshot}
 
       true ->
-        start = @pressure_start * max_backlog
-        pressure = clamp((projected_total - start) / (max_backlog - start))
-        fair_share = max_backlog / active_queues
-        # A queue at twice its fair share or more is fully in excess, so at
-        # full pressure it is refused every time, before the budget fills.
-        excess = clamp((projected_queue - fair_share) / fair_share)
-        probability = pressure * excess
+        pressure = pressure(projected_total, max_backlog)
+        probability = pressure * excess(projected_queue, active_queues, max_backlog)
 
         snapshot = %{
           snapshot
@@ -83,6 +72,21 @@ defmodule Spillway.FairAdmission do
   end
 
   def pressure(_backlog, _max_backlog), do: 0.0
+
+  # Above budget, a small queue may still enter up to the 125% ceiling.
+  # Cross-multiply to keep both boundaries exact (proofs/FairAdmission.lean).
+  defp within_grace?(queue, total, active, budget) do
+    active > 1 and queue * active <= budget and 4 * total <= 5 * budget
+  end
+
+  # Only queues above their share participate in the draw. At twice
+  # the share the full pressure applies.
+  defp excess(queue, active, budget) when queue * active <= budget, do: 0.0
+
+  defp excess(queue, active, budget) do
+    fair_share = budget / active
+    clamp((queue - fair_share) / fair_share)
+  end
 
   defp clamp(value), do: max(0.0, min(value * 1.0, 1.0))
 end

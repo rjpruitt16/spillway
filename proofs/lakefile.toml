@@ -1,0 +1,6 @@
+name = "spillway"
+defaultTargets = ["FairAdmission"]
+
+[[lean_lib]]
+name = "FairAdmission"
+leanOptions = { warningAsError = true }

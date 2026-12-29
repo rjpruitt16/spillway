@@ -515,15 +515,7 @@ defmodule Spillway.UrlActor do
   defp fair_admission(state, queue_pid) do
     {active_queues, total_pending, queue_pending} = queue_counts(state, queue_pid)
 
-    case FairAdmission.decide(
-           queue_pending,
-           total_pending,
-           active_queues,
-           state.max_backlog
-         ) do
-      {:allowed, snapshot} -> {:allowed, snapshot}
-      {:rejected, reason, snapshot} -> {:rejected, reason, snapshot}
-    end
+    FairAdmission.decide(queue_pending, total_pending, active_queues, state.max_backlog)
   end
 
   defp queue_snapshot_for_job(state, job) do
